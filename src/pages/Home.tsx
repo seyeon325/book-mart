@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import StoreScene from '../components/StoreScene'
 import { Cover, Icon, Progress, progressOf } from '../components/ui'
@@ -30,23 +30,35 @@ export default function Home() {
   )
   const allFound = found.size >= CHARACTERS.length
   const canDiscover = stamps >= REWARD.discoverCost && !allFound
+  // 좁은 화면에서는 진열대가 먼저 보이도록 가로 위치를 맞춘다.
+  const scroller = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = scroller.current
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth - el.clientWidth) * 0.42
+  }, [])
+  const now = new Date()
 
   return (
     <div>
       <div className="store-frame">
-        <div className="store-scroll">
+        <div className="store-scroll" ref={scroller}>
           <StoreScene
             found={found} placements={settings.placements} storeName={settings.storeName || 'BOOK MART'} stamps={stamps}
-            book={current} onBook={() => nav(current ? `/books/${current.id}` : '/books')}
+            book={current} onBook={() => nav(current ? `/books/${current.id}` : '/books')} onEvent={() => nav('/collection')}
           />
         </div>
       </div>
-      <p className="store-hint">친구들을 눌러 보세요 · 지금 {found.size}명이 가게를 지키는 중</p>
+      <div className="ticker" role="status">
+        <span><i className="dot" />OPEN 24H</span>
+        <span>{String(now.getMonth() + 1).padStart(2, '0')}.{String(now.getDate()).padStart(2, '0')} {'일월화수목금토'[now.getDay()]}</span>
+        <span>근무 중인 친구 <b>{found.size}</b>/{CHARACTERS.length}</span>
+        <span>스탬프 <b>★{stamps}</b></span>
+        <span className="tip">친구를 누르면 말을 걸어요</span>
+      </div>
 
       <div className="home-grid">
         <section className="sheet pad">
-          <i className="tape left" />
-          <div className="eyebrow" style={{ marginBottom: 10 }}>Now reading · 지금 읽는 책</div>
+          <div className="rail"><b>지금 읽는 책</b><span>NOW READING</span><i className="bars" /></div>
           {current ? (
             <div className="now">
               <Link to={`/books/${current.id}`} style={{ width: 92, flex: 'none', fontSize: 11 }}><Cover book={current} /></Link>
@@ -81,11 +93,7 @@ export default function Home() {
         </section>
 
         <section className="sheet pad">
-          <i className="tape pink" />
-          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <div className="eyebrow">Stamp card · 보유 스탬프</div>
-            <div className="big-num">{stamps}</div>
-          </div>
+          <div className="rail"><b>스탬프 카드</b><span>POINT</span><span className="code big-num">{String(stamps).padStart(2, '0')}</span></div>
           <div className="stamp-row" aria-hidden="true">
             {Array.from({ length: REWARD.discoverCost }, (_, i) => (
               <div key={i} className={'stamp-dot' + (i < stamps ? ' on' : '')}><img src={characterImage('onigiri')} alt="" /></div>
@@ -101,11 +109,7 @@ export default function Home() {
         </section>
 
         <section className="sheet pad">
-          <i className="tape yellow" />
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <div className="eyebrow">Recent notes · 최근 독서 기록</div>
-            <Link to="/notes" className="small">모두 보기</Link>
-          </div>
+          <div className="rail"><b>최근 기록</b><span>RECENT</span><Link to="/notes" className="code">모두 보기 →</Link></div>
           {recent.length ? (
             <div className="memo-list">
               {recent.map((b) => (

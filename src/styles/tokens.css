@@ -11,20 +11,23 @@
   --peach: #e9aa84;
   --wood: #e8cfa3;
   --red: #d9694f;
+  /* 간판·띠에 쓰는 브랜드 색 (좁은 면적에만) */
+  --brand: #2f6b58;
   --ink: #292924;
   --ink-2: #66655b;
   --ink-3: #9a9889;
   --line: #ddd5bd;
 
-  /* 글자 */
+  /* 글자: 간판(display) · 본문(body) · 책과 문장(serif) · 캐릭터의 말(hand) · 가격표와 영수증(mono) */
   --f-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --f-display: 'Jua', 'IBM Plex Sans KR', sans-serif;
+  --f-display: 'Do Hyeon', 'IBM Plex Sans KR', sans-serif;
+  --f-serif: 'Gowun Batang', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif;
   --f-hand: 'Gaegu', 'IBM Plex Sans KR', cursive;
   --f-mono: 'IBM Plex Mono', 'IBM Plex Sans KR', ui-monospace, monospace;
 
   /* 형태 */
   --bw: 1.5px;
-  --r: 6px;
+  --r: 4px;
   --shadow: 2px 2px 0 var(--ink);
   --shadow-soft: 3px 3px 0 rgba(41, 41, 36, 0.13);
 

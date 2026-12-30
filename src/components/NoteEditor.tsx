@@ -22,7 +22,10 @@ import { Icon, Modal } from './ui'
  * 블록 하나가 ReadingBlocks 의 한 행이고, 글이 들어가는 블록은 Tiptap 편집기를 하나씩 가진다.
  * 입력은 곧바로 저장소에 기록되어 자동 저장된다.
  */
-const useActive = create<{ editor: Editor | null }>(() => ({ editor: null }))
+const useActive = create<{ editor: Editor | null; focusId: string | null }>(() => ({ editor: null, focusId: null }))
+/** 새 블록을 만들고 곧바로 그 블록에 커서를 둔다. */
+const addAndFocus = (bookId: string, phase: Phase, type: BlockType, afterId?: string) =>
+  useActive.setState({ focusId: addBlock(bookId, phase, type, afterId) })
 
 const TEXT_COLORS = ['#C8553D', '#3F6FA3', '#4E8B72', '#8A6A3B']
 const HIGHLIGHTS = ['#F5DD99', '#EAC3CA', '#BFD9D1', '#B9D1E5']
@@ -197,8 +200,18 @@ const safeUrl = (u: string) => (/^https?:\/\//i.test(u.trim()) ? u.trim() : '')
 
 const Block = memo(function Block({ b, first, last }: { b: ReadingBlock; first: boolean; last: boolean }) {
   const labelled = b.type !== 'divider' && b.type !== 'heading' && b.type !== 'sticker' && b.type !== 'link' && b.type !== 'page'
+  const el = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (useActive.getState().focusId !== b.id) return
+    const t = setTimeout(() => {
+      useActive.setState({ focusId: null })
+      el.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      el.current?.querySelector<HTMLElement>('[contenteditable="true"], .page-chip input, .check-item .plain-input, .link-card input')?.focus({ preventScroll: true })
+    }, 40)
+    return () => clearTimeout(t)
+  }, [b.id])
   return (
-    <div className={`block t-${b.type}`}>
+    <div className={`block t-${b.type}`} ref={el}>
       <div className="block-gutter">
         <button className="gbtn" onClick={() => moveBlock(b.id, -1)} disabled={first} aria-label="위로 옮기기" title="위로"><Icon name="up" /></button>
         <button className="gbtn" onClick={() => moveBlock(b.id, 1)} disabled={last} aria-label="아래로 옮기기" title="아래로"><Icon name="down" /></button>
@@ -247,7 +260,7 @@ function AddMenu({ bookId, phase, afterId }: { bookId: string; phase: Phase; aft
       {open && (
         <div className="add-menu" role="menu">
           {BLOCK_TYPES.map((t) => (
-            <button key={t.type} role="menuitem" onClick={() => { addBlock(bookId, phase, t.type, afterId); setOpen(false) }}><Icon name={t.icon} />{t.name}</button>
+            <button key={t.type} role="menuitem" onClick={() => { addAndFocus(bookId, phase, t.type, afterId); setOpen(false) }}><Icon name={t.icon} />{t.name}</button>
           ))}
         </div>
       )}
@@ -255,7 +268,20 @@ function AddMenu({ bookId, phase, afterId }: { bookId: string; phase: Phase; aft
   )
 }
 
-export default function NoteEditor({ bookId }: { bookId: string }) {
+/** 독서 세션 중에 자주 쓰는 블록 */
+const QUICK: { type: BlockType; name: string; icon: string }[] = [
+  { type: 'quote', name: '문장', icon: 'quote' },
+  { type: 'thought', name: '생각', icon: 'cloud' },
+  { type: 'question', name: '질문', icon: 'question' },
+  { type: 'paragraph', name: '메모', icon: 'text' },
+  { type: 'page', name: '쪽수', icon: 'bookmark' },
+  { type: 'image', name: '사진', icon: 'image' },
+]
+
+/**
+ * only 를 주면 그 단계만 보여 준다. compact 는 독서 세션 옆에 두는 간결한 모양.
+ */
+export default function NoteEditor({ bookId, only, compact }: { bookId: string; only?: Phase; compact?: boolean }) {
   const blocksRec = useStore((s) => s.db.blocks)
   useStore((s) => s.db.templates) // 내 템플릿 목록 갱신용
   const blocks = useMemo(() => blocksOf(bookId, blocksRec), [bookId, blocksRec])
@@ -264,22 +290,33 @@ export default function NoteEditor({ bookId }: { bookId: string }) {
   const [name, setName] = useState('')
 
   return (
-    <div className="note">
-      <div className="note-tools">
+    <div className={'note' + (compact ? ' compact' : '')}>
+      {compact && only && (
+        <div className="quick-add" role="group" aria-label="기록 추가">
+          {QUICK.map((q) => (
+            <button key={q.type} className="btn sm" onClick={() => addAndFocus(bookId, only, q.type)}><Icon name={q.icon} />{q.name}</button>
+          ))}
+        </div>
+      )}
+      <div className="note-tools" hidden={compact}>
         <button className="btn sm" onClick={() => setTplOpen(true)}><Icon name="plus" />템플릿 항목 불러오기</button>
         <button className="btn sm" onClick={() => { setName(''); setSaveOpen(true) }} disabled={!blocks.length}><Icon name="bookmark" />지금 구성을 템플릿으로 저장</button>
         <span className="grow" />
         <span className="small muted">모든 항목은 선택이에요. 비워 둬도, 지워도 괜찮아요.</span>
       </div>
       <Toolbar />
-      {PHASES.map((p, pi) => {
+      {PHASES.filter((p) => !only || p.id === only).map((p) => {
+        const pi = PHASES.indexOf(p)
         const list = blocks.filter((b) => b.phase === p.id)
         return (
           <section key={p.id} className="phase">
-            <div className={'phase-head checker ' + ['', 'yellow', 'pink'][pi]}>
-              <h2>{p.name}</h2>
-              <span className="eyebrow">{p.en}</span>
-            </div>
+            {!compact && (
+              <div className={'phase-head checker ' + ['', 'yellow', 'pink'][pi]}>
+                <h2>{p.name}</h2>
+                <span className="eyebrow">{p.en}</span>
+              </div>
+            )}
+            {compact && !list.length && <p className="small muted" style={{ padding: '10px 2px' }}>아직 적은 것이 없어요. 읽다가 멈추고 싶은 곳에서 위 버튼을 눌러 보세요.</p>}
             {list.map((b, i) => <Block key={b.id} b={b} first={i === 0} last={i === list.length - 1} />)}
             <AddMenu bookId={bookId} phase={p.id} afterId={list[list.length - 1]?.id} />
           </section>

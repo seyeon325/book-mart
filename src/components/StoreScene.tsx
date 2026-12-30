@@ -60,9 +60,11 @@ interface Props {
   stamps: number
   book?: Book
   onBook: () => void
+  /** 벽의 이벤트 포스터(스탬프 안내)를 눌렀을 때 */
+  onEvent?: () => void
 }
 
-export default function StoreScene({ found, placements, storeName, stamps, book, onBook }: Props) {
+export default function StoreScene({ found, placements, storeName, stamps, book, onBook, onEvent }: Props) {
   const [act, setAct] = useState<Record<string, { mode: Mode; n: number }>>({})
   const [bubble, setBubble] = useState<{ id: string; text: string } | null>(null)
   const timer = useRef<number>()
@@ -118,10 +120,31 @@ export default function StoreScene({ found, placements, storeName, stamps, book,
         <rect x="-10" y="520" width="1220" height="190" fill="url(#tile)" stroke="none" />
         <rect x="-10" y="508" width="1220" height="14" fill={C.wood} />
 
-        {/* 차양 */}
-        {Array.from({ length: 12 }, (_, i) => (
-          <path key={i} d={`M${i * 100} -4h100v48a50 18 0 0 1-100 0z`} fill={i % 2 ? WHITE : C.mint} />
+        {/* 천장 띠 (간판과 같은 삼색) */}
+        <rect x="-10" y="-10" width="1220" height="56" fill={WHITE} />
+        <rect x="-10" y="20" width="1220" height="12" fill="#2F6B58" stroke="none" />
+        <rect x="-10" y="35" width="1220" height="7" fill={C.peach} stroke="none" />
+        <path d="M-10 46h1220" />
+
+        {/* 형광등 */}
+        {[150, 1010].map((x) => (
+          <g key={x}>
+            <path d={`M${x - 62} 46v16M${x + 62} 46v16`} strokeWidth={1.8} />
+            <rect x={x - 84} y="62" width="168" height="13" rx="6.5" fill="#FFFBE6" />
+            <path d={`M${x - 70} 84l-5 9M${x} 86v10M${x + 70} 84l5 9`} strokeWidth={1.8} stroke="#E9C96A" />
+          </g>
         ))}
+
+        {/* 볼록거울 */}
+        <path d="M330 46l22 34" strokeWidth={1.8} />
+        <circle cx="356" cy="100" r="27" fill="#DCEAF0" />
+        <path d="M340 92q14-14 30-4" stroke={WHITE} strokeWidth={4} />
+        <path d="M343 112q13 8 27 0" strokeWidth={1.5} opacity={0.5} />
+
+        {/* 이벤트 포스터 */}
+        <rect x="826" y="64" width="96" height="100" rx="3" fill={WHITE} />
+        <rect x="826" y="64" width="96" height="24" rx="3" fill={C.yellow} />
+        <path d="M838 58l8 12M910 58l-8 12" stroke={C.pink} strokeWidth={7} opacity={0.9} />
 
         {/* 간판 */}
         <path d="M470 60v26M730 60v26" />
@@ -138,17 +161,24 @@ export default function StoreScene({ found, placements, storeName, stamps, book,
           <>
             <path d="M228 216q-22 4-22 24t22 24q-10-8-10-24t10-24z" fill={C.yellow} />
             <path d="M96 226v8M92 230h8M150 262v6M147 265h6M118 300v6M115 303h6" strokeWidth={1.8} stroke={WHITE} />
-            <path d="M64 396v-34q30-24 62-4q32-22 70-2q34-16 70 6v34z" fill="#55668E" />
+            <rect x="64" y="368" width="202" height="28" fill="#55668E" />
           </>
         ) : (
           <>
             <circle cx="226" cy="236" r="19" fill={C.yellow} />
             <path d="M84 262q4-15 19-11q9-13 24-2q14 0 13 13z" fill={WHITE} />
             <path d="M176 318q3-11 14-8q8-10 19-1q10 0 9 9z" fill={WHITE} />
-            <path d="M64 396v-34q30-24 62-4q32-22 70-2q34-16 70 6v34z" fill={C.mint} />
+            <rect x="64" y="368" width="202" height="28" fill={C.mint} />
           </>
         )}
+        {/* 창밖 파라솔 테이블 */}
+        <path d="M214 322v62" />
+        <path d="M166 328q48-54 96 0z" fill={C.peach} />
+        <path d="M199 328q3-24 15-30q12 6 15 30z" fill={WHITE} strokeWidth={1.8} />
+        <rect x="190" y="352" width="48" height="6" rx="2" fill={WHITE} strokeWidth={1.8} />
+        <path d="M180 384v-14h12v14M236 384v-14h12v14" fill={C.blue} strokeWidth={1.8} />
         <path d="M165 194v202M64 295h202" />
+        <circle cx="96" cy="350" r="19" fill={C.peach} />
         <rect x="38" y="406" width="254" height="14" rx="3" fill={C.wood} />
         <path d="M92 194v26M130 194v26" strokeWidth={1.5} />
         <rect x="78" y="220" width="66" height="28" rx="4" fill={C.yellow} />
@@ -171,6 +201,11 @@ export default function StoreScene({ found, placements, storeName, stamps, book,
             {[340, 436, 532, 628].map((x) => <rect key={x} x={x} y={y + 2} width="26" height="9" rx="1.5" fill={WHITE} strokeWidth={1.3} />)}
           </g>
         ))}
+
+        {/* POP */}
+        <path d="M686 294v10M418 408v10" strokeWidth={1.5} />
+        <circle cx="686" cy="322" r="19" fill="#D9694F" />
+        <circle cx="418" cy="436" r="19" fill={C.yellow} />
 
         {/* 냉장고 */}
         <rect x="740" y="176" width="200" height="344" rx="8" fill="#EEF4F1" />
@@ -201,6 +236,8 @@ export default function StoreScene({ found, placements, storeName, stamps, book,
         <rect x="951.5" y="430" width="237" height="20" fill="url(#chk)" stroke="none" />
         <path d="M950 430h240M950 450h240" strokeWidth={1.8} />
         <rect x="942" y="398" width="256" height="16" rx="3" fill={C.wood} />
+        <rect x="1040" y="466" width="60" height="38" rx="3" fill={WHITE} />
+        <path d="M1050 476v18M1055 476v18M1062 476v18M1066 476v18M1073 476v18M1080 476v18M1084 476v18M1090 476v18" strokeWidth={1.6} />
 
         {/* 바닥 소품: 바구니, 매트 */}
         <path d="M112 600q38-44 76 0" /><path d="M100 598h100l-9 52h-82z" fill={C.peach} />
@@ -221,7 +258,19 @@ export default function StoreScene({ found, placements, storeName, stamps, book,
       <text x="840" y="200" textAnchor="middle" fontSize="15" fill={INK} letterSpacing="3">COLD DRINK</text>
       <text x="1030" y="271" textAnchor="middle" fontSize="13" fill={INK} letterSpacing="3">HOT SNACK</text>
       <text x="585" y="645" textAnchor="middle" fontSize="20" fill={INK} letterSpacing="6">WELCOME</text>
+      <text x="96" y="356" textAnchor="middle" fontSize="18" fill={INK} letterSpacing="0.5">24H</text>
+      <text x="686" y="328" textAnchor="middle" fontSize="16" fill={WHITE}>1+1</text>
+      <text x="418" y="442" textAnchor="middle" fontSize="16" fill={INK}>2+1</text>
       <text className="mono-t" x="1151" y="339" textAnchor="middle" fontSize="15" fontWeight="600" fill={C.mint}>{'★' + String(stamps).padStart(2, '0')}</text>
+
+      {/* ── 이벤트 포스터: 스탬프 안내 ── */}
+      <g className="sc-click" onClick={onEvent} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onEvent?.()} aria-label="스탬프 5개로 새 친구 발견하기">
+        <rect x="826" y="64" width="96" height="100" fill="transparent" />
+        <text x="874" y="82" textAnchor="middle" fontSize="14" fill={INK} letterSpacing="2">EVENT</text>
+        <text className="mono-t" x="874" y="118" textAnchor="middle" fontSize="23" fontWeight="600" fill={INK}>★×5</text>
+        <text x="874" y="140" textAnchor="middle" fontSize="13" fill={INK}>새 친구 1명</text>
+        <text className="mono-t" x="874" y="155" textAnchor="middle" fontSize="8.5" fill="#66655B" letterSpacing="0.5">STAMP → FRIEND</text>
+      </g>
 
       {/* ── 입간판 내용 ── */}
       <g className="sc-click" onClick={onBook} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onBook()} aria-label={book ? `지금 읽는 책: ${book.title}` : '책 고르러 가기'}>
